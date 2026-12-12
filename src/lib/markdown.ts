@@ -34,16 +34,16 @@ function isSafeHref(raw: string): boolean {
   );
 }
 
-const INLINE_RE =
-  /(`[^`\n]+`)|(\[([^\]]+)\]\(([^)\s]+)\))|(\*\*([^*\n]+?)\*\*)|(~~([^~\n]+?)~~)|(\*([^*\n]+?)\*)|((?<![A-Za-z0-9_])_([^_\n]+?)_(?![A-Za-z0-9_]))/g;
+const INLINE_RE_SOURCE =
+  '(`[^`\\n]+`)|(\\[([^\\]]+)\\]\\(([^)\\s]+)\\))|(\\*\\*([^*\\n]+?)\\*\\*)|(~~([^~\\n]+?)~~)|(\\*([^*\\n]+?)\\*)|((?<![A-Za-z0-9_])_([^_\\n]+?)_(?![A-Za-z0-9_]))';
 
 export function parseInline(text: string): InlineToken[] {
   const tokens: InlineToken[] = [];
+  const inlineRe = new RegExp(INLINE_RE_SOURCE, 'g');
   let lastIndex = 0;
-  INLINE_RE.lastIndex = 0;
 
   let match: RegExpExecArray | null;
-  while ((match = INLINE_RE.exec(text)) !== null) {
+  while ((match = inlineRe.exec(text)) !== null) {
     if (match.index > lastIndex) {
       tokens.push({ type: 'text', text: text.slice(lastIndex, match.index) });
     }
@@ -113,9 +113,9 @@ export function parseMarkdown(markdown: string): MarkdownBlock[] {
     }
 
     // Fenced code block
-    const fenceMatch = line.match(/^\s*```([\w-]*)\s*$/);
+    const fenceMatch = line.match(/^\s*```(.*)$/);
     if (fenceMatch) {
-      const lang = fenceMatch[1] || '';
+      const lang = fenceMatch[1].trim().split(/\s+/)[0] || '';
       const codeLines: string[] = [];
       i++;
       while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) {
@@ -235,6 +235,11 @@ export function parseMarkdown(markdown: string): MarkdownBlock[] {
       !BULLET_ITEM_RE.test(lines[i]) &&
       !ORDERED_ITEM_RE.test(lines[i])
     ) {
+      paraLines.push(lines[i].trim());
+      i++;
+    }
+    if (paraLines.length === 0) {
+      // Safety guard: guarantee forward progress even on unexpected line syntax
       paraLines.push(lines[i].trim());
       i++;
     }
