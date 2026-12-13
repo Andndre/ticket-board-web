@@ -52,7 +52,9 @@
   });
 
   const promptText = $derived(
-    ticket ? buildSessionPrompt(ticket, selectedCompanions, promptMode) : "",
+    ticket && ticket.status !== "DONE"
+      ? buildSessionPrompt(ticket, selectedCompanions, promptMode)
+      : "",
   );
 
   function handleDialogClose() {
@@ -302,9 +304,10 @@
       </div>
 
       <!-- Prompt Builder -->
-      <section
-        class="rounded-xl border border-(--accent) bg-(--accent-soft) p-4 space-y-3"
-      >
+      {#if ticket.status !== "DONE"}
+        <section
+          class="rounded-xl border border-(--accent) bg-(--accent-soft) p-4 space-y-3"
+        >
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-bold">Copy Prompt for New AI Session</h2>
@@ -371,14 +374,15 @@
           ticket.companions.otherReady,
         )}
 
-        <textarea
-          readonly
-          rows="7"
-          value={promptText}
-          aria-label="Generated session prompt"
-          class="w-full rounded-lg border border-(--border) bg-(--surface) p-3 font-mono text-xs leading-relaxed text-(--text) focus:outline-none focus:ring-2 focus:ring-(--accent)"
-        ></textarea>
-      </section>
+          <textarea
+            readonly
+            rows="7"
+            value={promptText}
+            aria-label="Generated session prompt"
+            class="w-full rounded-lg border border-(--border) bg-(--surface) p-3 font-mono text-xs leading-relaxed text-(--text) focus:outline-none focus:ring-2 focus:ring-(--accent)"
+          ></textarea>
+        </section>
+      {/if}
 
       <!-- Ticket Markdown Sections -->
       <div class="space-y-3 pb-4">
