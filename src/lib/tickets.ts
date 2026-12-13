@@ -357,10 +357,13 @@ export function buildSessionPrompt(
     : `feat/${ticket.id.toLowerCase()}`;
   const wtDir = `../wt-${ticket.id.toLowerCase()}`;
 
+  const isMulti = orderedIds.length > 1;
+  const ticketScope = isMulti ? 'each ticket' : 'the ticket';
+
   const lines: string[] = [
-    orderedIds.length === 1
-      ? `Work on ticket ${ticket.id} (${ticket.title}).`
-      : `Work through these tickets in order: ${orderedIds.join(', ')}.`,
+    isMulti
+      ? `Work through these tickets in order: ${orderedIds.join(', ')}.`
+      : `Work on ticket ${ticket.id} (${ticket.title}).`,
     `Read AGENTS.md and ONLY the assigned ticket file(s): ${ticketPaths} (plus any direct dependency files listed in Depends if needed). Do not read unrelated tickets.`,
     `Before editing:`,
     `1. Run \`git fetch origin\` and check \`git branch -a\` + \`git worktree list\` to verify no one else is already working on ${orderedIds[0]} or branch \`${branchName}\`.`,
@@ -369,18 +372,24 @@ export function buildSessionPrompt(
   if (mode === 'worktree') {
     lines.push(
       `2. Create and work inside a dedicated Git worktree so parallel agents do not collide: \`git worktree add -b ${branchName} ${wtDir} origin/main\` (or reuse the existing branch/worktree if resuming).`,
-      `3. Stay strictly inside the \`Allowed paths\` and respect \`Do not touch\` in the ticket; set \`Status: IN_PROGRESS\`, \`Owner\`, and \`Branch: ${branchName}\` in ${ticketPaths}, commit early so others see the claim, and push before starting heavy edits.`
+      `3. Stay strictly inside the \`Allowed paths\` and respect \`Do not touch\` in ${ticketScope}; set \`Status: IN_PROGRESS\`, \`Owner\`, and \`Branch: ${branchName}\` in ${ticketPaths}, commit early so others see the claim, and push before starting heavy edits.`
     );
   } else {
     lines.push(
-      `2. Check out or create branch \`${branchName}\` (if resuming an existing branch, \`git pull --rebase\`).`,
-      `3. Set \`Status: IN_PROGRESS\`, \`Owner\`, and \`Branch: ${branchName}\` in ${ticketPaths}, commit & push the claim so other devices see it, and stay strictly inside \`Allowed paths\`.`
+      `2. Create branch from latest main: \`git checkout -b ${branchName} origin/main\` (or check out the existing branch and \`git pull --rebase\` if resuming).`,
+      `3. Set \`Status: IN_PROGRESS\`, \`Owner\`, and \`Branch: ${branchName}\` in ${ticketPaths}, commit & push the claim so other devices see it, and stay strictly inside \`Allowed paths\` / respect \`Do not touch\` in ${ticketScope}.`
     );
   }
 
-  const doneStep = openPr
-    ? `When finished, run the verification listed in the ticket, check off \`Acceptance criteria\`, add a concise \`Handoff\` note, update \`Status: DONE\` (or \`BLOCKED\` with reason), commit and push branch \`${branchName}\`, and open a Pull Request (do not merge to main).`
-    : `When finished, run the verification listed in the ticket, check off \`Acceptance criteria\`, add a concise \`Handoff\` note, and update \`Status: DONE\` (or \`BLOCKED\` with reason).`;
+  const prSuffix = openPr
+    ? isMulti
+      ? `; once all are complete, commit and push branch \`${branchName}\`, and open a single Pull Request (do not merge to main).`
+      : `, commit and push branch \`${branchName}\`, and open a Pull Request (do not merge to main).`
+    : '.';
+
+  const doneStep = isMulti
+    ? `For each ticket, run its verification, check off \`Acceptance criteria\`, add a concise \`Handoff\` note, and update \`Status: DONE\` (or \`BLOCKED\` with reason)${prSuffix}`
+    : `When finished, run the verification listed in the ticket, check off \`Acceptance criteria\`, add a concise \`Handoff\` note, and update \`Status: DONE\` (or \`BLOCKED\` with reason)${prSuffix}`;
 
   lines.push(doneStep);
 
