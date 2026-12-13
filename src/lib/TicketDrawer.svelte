@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import {
     Check,
     Copy,
@@ -43,12 +44,28 @@
     }
   });
 
-  // Reset companion selection when switching tickets
+  // Reset companion selection only when switching to a different ticket
+  let lastTicketId: string | null = null;
   $effect(() => {
-    if (ticket?.id) {
+    const currentId = ticket?.id ?? null;
+    if (currentId !== lastTicketId) {
+      lastTicketId = currentId;
       selectedCompanions = [];
       copiedPrompt = false;
       copiedBranch = false;
+      return;
+    }
+    if (ticket) {
+      const availableIds = new Set([
+        ...ticket.companions.unblockedNext.map((c) => c.id),
+        ...ticket.companions.samePhaseReady.map((c) => c.id),
+        ...ticket.companions.otherReady.map((c) => c.id),
+      ]);
+      const currentSelected = untrack(() => selectedCompanions);
+      const pruned = currentSelected.filter((id) => availableIds.has(id));
+      if (pruned.length !== currentSelected.length) {
+        selectedCompanions = pruned;
+      }
     }
   });
 
