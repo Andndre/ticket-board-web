@@ -344,7 +344,8 @@ export function buildBoardData(
 export function buildSessionPrompt(
   ticket: Ticket,
   companions: string[],
-  mode: PromptMode
+  mode: PromptMode,
+  openPr = false
 ): string {
   const orderedIds = [ticket.id, ...companions.filter((c) => c !== ticket.id)];
   const ticketPaths = orderedIds.map((id) => `tickets/${id}.md`).join(', ');
@@ -377,9 +378,11 @@ export function buildSessionPrompt(
     );
   }
 
-  lines.push(
-    `When finished, run the verification listed in the ticket, check off \`Acceptance criteria\`, add a concise \`Handoff\` note, and update \`Status: DONE\` (or \`BLOCKED\` with reason).`
-  );
+  const doneStep = openPr
+    ? `When finished, run the verification listed in the ticket, check off \`Acceptance criteria\`, add a concise \`Handoff\` note, update \`Status: DONE\` (or \`BLOCKED\` with reason), commit and push branch \`${branchName}\`, and open a Pull Request (do not merge to main).`
+    : `When finished, run the verification listed in the ticket, check off \`Acceptance criteria\`, add a concise \`Handoff\` note, and update \`Status: DONE\` (or \`BLOCKED\` with reason).`;
+
+  lines.push(doneStep);
 
   return lines.join('\n');
 }

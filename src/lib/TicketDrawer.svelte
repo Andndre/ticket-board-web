@@ -26,6 +26,7 @@
   let dialogEl: HTMLDialogElement | undefined = $state();
   let selectedCompanions = $state<string[]>([]);
   let promptMode = $state<PromptMode>("branch");
+  let openPrOnDone = $state(true);
   let copiedPrompt = $state(false);
   let copiedBranch = $state(false);
 
@@ -53,7 +54,12 @@
 
   const promptText = $derived(
     ticket && ticket.status !== "DONE"
-      ? buildSessionPrompt(ticket, selectedCompanions, promptMode)
+      ? buildSessionPrompt(
+          ticket,
+          selectedCompanions,
+          promptMode,
+          openPrOnDone,
+        )
       : "",
   );
 
@@ -331,34 +337,47 @@
           </button>
         </div>
 
-        <!-- Mode Switch -->
-        <div
-          class="inline-flex rounded-lg border border-(--border) bg-(--surface) p-0.5 text-xs"
-        >
-          <button
-            type="button"
-            onclick={() => (promptMode = "branch")}
-            class={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium cursor-pointer ${
-              promptMode === "branch"
-                ? "bg-(--accent) text-(--accent-text)"
-                : "text-(--muted) hover:text-(--text)"
-            }`}
+        <!-- Mode Switch & PR Toggle -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div
+            class="inline-flex rounded-lg border border-(--border) bg-(--surface) p-0.5 text-xs"
           >
-            <GitBranch class="h-3.5 w-3.5" />
-            Standard Branch
-          </button>
-          <button
-            type="button"
-            onclick={() => (promptMode = "worktree")}
-            class={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium cursor-pointer ${
-              promptMode === "worktree"
-                ? "bg-(--accent) text-(--accent-text)"
-                : "text-(--muted) hover:text-(--text)"
-            }`}
+            <button
+              type="button"
+              onclick={() => (promptMode = "branch")}
+              class={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium cursor-pointer ${
+                promptMode === "branch"
+                  ? "bg-(--accent) text-(--accent-text)"
+                  : "text-(--muted) hover:text-(--text)"
+              }`}
+            >
+              <GitBranch class="h-3.5 w-3.5" />
+              Standard Branch
+            </button>
+            <button
+              type="button"
+              onclick={() => (promptMode = "worktree")}
+              class={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium cursor-pointer ${
+                promptMode === "worktree"
+                  ? "bg-(--accent) text-(--accent-text)"
+                  : "text-(--muted) hover:text-(--text)"
+              }`}
+            >
+              <FolderGit2 class="h-3.5 w-3.5" />
+              Dedicated Worktree
+            </button>
+          </div>
+
+          <label
+            class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-(--border) bg-(--surface) px-2.5 py-1 text-xs font-medium text-(--text) hover:border-(--accent)"
           >
-            <FolderGit2 class="h-3.5 w-3.5" />
-            Dedicated Worktree
-          </button>
+            <input
+              type="checkbox"
+              class="accent-(--accent)"
+              bind:checked={openPrOnDone}
+            />
+            <span>Push &amp; open PR on DONE</span>
+          </label>
         </div>
 
         {@render companionGroup(
