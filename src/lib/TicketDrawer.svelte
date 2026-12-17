@@ -10,6 +10,7 @@
   } from "@lucide/svelte";
   import {
     buildSessionPrompt,
+    type ExecutionMode,
     type PromptMode,
     type Ticket,
     type CompanionSuggestion,
@@ -27,6 +28,7 @@
   let dialogEl: HTMLDialogElement | undefined = $state();
   let selectedCompanions = $state<string[]>([]);
   let promptMode = $state<PromptMode>("branch");
+  let executionMode = $state<ExecutionMode>("standard");
   let openPrOnDone = $state(true);
   let copiedPrompt = $state(false);
   let copiedBranch = $state(false);
@@ -76,6 +78,7 @@
           selectedCompanions,
           promptMode,
           openPrOnDone,
+          executionMode,
         )
       : "",
   );
@@ -395,6 +398,39 @@
             />
             <span>Push &amp; open PR on DONE</span>
           </label>
+        </div>
+
+        <!-- Execution Loop Mode -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            class="text-[11px] font-semibold uppercase tracking-wide text-(--muted)"
+          >
+            Loop:
+          </span>
+          <div
+            class="inline-flex rounded-lg border border-(--border) bg-(--surface) p-0.5 text-xs"
+          >
+            {#each [
+              { id: "standard", label: "Standard" },
+              { id: "goal", label: "Antigravity /goal" },
+              { id: "codex", label: "Codex Loop" },
+            ] as const as opt (opt.id)}
+              <button
+                type="button"
+                onclick={() => {
+                  executionMode = opt.id;
+                  copiedPrompt = false;
+                }}
+                class={`rounded-md px-2.5 py-1 font-medium cursor-pointer ${
+                  executionMode === opt.id
+                    ? "bg-(--accent) text-(--accent-text)"
+                    : "text-(--muted) hover:text-(--text)"
+                }`}
+              >
+                {opt.label}
+              </button>
+            {/each}
+          </div>
         </div>
 
         {@render companionGroup(

@@ -1,6 +1,7 @@
 export type TicketStatus = 'TODO' | 'IN_PROGRESS' | 'BLOCKED' | 'DONE';
 export type BoardColumn = 'READY' | 'IN_PROGRESS' | 'WAITING' | 'BLOCKED' | 'DONE';
 export type PromptMode = 'branch' | 'worktree';
+export type ExecutionMode = 'standard' | 'goal' | 'codex';
 
 export interface TicketSection {
   heading: string;
@@ -345,7 +346,8 @@ export function buildSessionPrompt(
   ticket: Ticket,
   companions: string[],
   mode: PromptMode,
-  openPr = false
+  openPr = false,
+  executionMode: ExecutionMode = 'standard'
 ): string {
   const orderedIds = [ticket.id, ...companions.filter((c) => c !== ticket.id)];
   const ticketPaths = orderedIds.map((id) => `tickets/${id}.md`).join(', ');
@@ -359,11 +361,12 @@ export function buildSessionPrompt(
 
   const isMulti = orderedIds.length > 1;
   const ticketScope = isMulti ? 'each ticket' : 'the ticket';
+  const taskLine = isMulti
+    ? `Work through these tickets in order: ${orderedIds.join(', ')}.`
+    : `Work on ticket ${ticket.id} (${ticket.title}).`;
 
   const lines: string[] = [
-    isMulti
-      ? `Work through these tickets in order: ${orderedIds.join(', ')}.`
-      : `Work on ticket ${ticket.id} (${ticket.title}).`,
+    executionMode === 'goal' ? `/goal ${taskLine}` : taskLine,
     `Read AGENTS.md and ONLY the assigned ticket file(s): ${ticketPaths} (plus any direct dependency files listed in Depends if needed). Do not read unrelated tickets.`,
     `Before editing:`,
     `1. Run \`git fetch origin\` and check \`git branch -a\` + \`git worktree list\` to verify no one else is already working on ${orderedIds[0]} or branch \`${branchName}\`.`,
@@ -392,6 +395,16 @@ export function buildSessionPrompt(
     : `When finished, run the verification listed in the ticket, check off \`Acceptance criteria\`, add a concise \`Handoff\` note, and update \`Status: DONE\` (or \`BLOCKED\` with reason)${prSuffix}`;
 
   lines.push(doneStep);
+
+  if (executionMode !== 'standard') {
+    const loopDirective =
+      executionMode === 'goal'
+        ? 'Run autonomously without pausing for confirmation until every Acceptance Criterion and verification check passes'
+        : 'Work autonomously in a verify-and-fix loop until every Acceptance Criterion and verification check passes before your final response';
+    lines.push(
+      `${loopDirective} (and \`kickoff-board --dir . --validate\` passes if available). If blocked by missing access/credentials or repeated failures after 3 attempts, stop and mark \`Status: BLOCKED\` with the exact blocker in \`Handoff\`.`
+    );
+  }
 
   return lines.join('\n');
 }
